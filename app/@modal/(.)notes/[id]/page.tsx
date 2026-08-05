@@ -1,5 +1,5 @@
 import React from "react";
-import { fetchNoteById } from "@/lib/api";
+import { fetchNoteById } from "@/lib/api/api";
 import NotePreview from "@/app/@modal/(.)notes/[id]/NotePreview.client";
 import {
   dehydrate,
