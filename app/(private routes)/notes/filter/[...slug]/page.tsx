@@ -1,61 +1,70 @@
-import React from "react";
-import Notes from "./Notes.client";
+import type { Metadata } from "next";
 import {
   dehydrate,
   HydrationBoundary,
   QueryClient,
 } from "@tanstack/react-query";
-import type { Metadata } from "next";
-import { fetchNotes } from "@/lib/api/api";
 
-interface NotesPageProps {
-  params: Promise<{ slug: string[] }>;
+import NotesClient from "./Notes.client";
+import { fetchNotes } from "@/lib/api/serverApi";
+
+interface Props {
+  params: Promise<{
+    slug: string[];
+  }>;
 }
 
-export async function generateMetadata({
-  params,
-}: NotesPageProps): Promise<Metadata> {
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
-  const currentTag = slug?.[0];
-  const tagLabel = currentTag === "all" ? "all" : currentTag;
+
+  const tag = slug[0] ?? "all";
+
+  const title =
+    tag === "all" ? "All notes | NoteHub" : `${tag} notes | NoteHub`;
+
+  const description =
+    tag === "all"
+      ? "Browse all notes in NoteHub."
+      : `Browse notes filtered by ${tag} in NoteHub.`;
 
   return {
-    title: `${tagLabel} Notes`,
-    description: `Перегляньте нотатки, відфільтровані за ${tagLabel}`,
+    title,
+    description,
     openGraph: {
-      title: `${tagLabel} Notes`,
-      description: `Перегляньте нотатки, відфільтровані за ${tagLabel}`,
-      url: `https://08-zustand-i4kg.vercel.app/notes/filter/${slug.join("/")}`,
+      title,
+      description,
+      url: `https://notehub.com/notes/filter/${tag}`,
       images: [
         {
           url: "https://ac.goit.global/fullstack/react/notehub-og-meta.jpg",
           width: 1200,
           height: 630,
+          alt: `${tag} notes - NoteHub`,
         },
       ],
     },
   };
 }
 
-const NotesPage = async ({ params }: NotesPageProps) => {
+const Notes = async ({ params }: Props) => {
   const { slug } = await params;
-  const currentTag = slug?.[0];
-  const tag = currentTag === "all" ? undefined : currentTag;
+
+  const selectedTag = slug[0] ?? "all";
+
+  const apiTag = selectedTag === "all" ? undefined : selectedTag;
 
   const queryClient = new QueryClient();
-  const query = "";
-  const currentPage = 1;
 
   await queryClient.prefetchQuery({
-    queryKey: ["notes", query, currentPage, tag],
-    queryFn: () => fetchNotes(query, currentPage, tag),
+    queryKey: ["notes", selectedTag, "", 1],
+    queryFn: () => fetchNotes("", 1, apiTag),
   });
 
   return (
     <HydrationBoundary state={dehydrate(queryClient)}>
-      <Notes tag={tag} />
+      <NotesClient tag={selectedTag} />
     </HydrationBoundary>
   );
 };
 
-export default NotesPage;
+export default Notes;

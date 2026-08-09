@@ -1,51 +1,63 @@
 "use client";
-import { fetchNoteById } from "@/lib/api/api";
-import { useQuery } from "@tanstack/react-query";
-import { useParams } from "next/navigation";
-import Loader from "@/components/Loader/Loader";
-import ErrorMessage from "@/components/ErrorMessage/ErrorMessage";
-import css from "./NotePreview.module.css";
+
 import { useRouter } from "next/navigation";
+import { useQuery } from "@tanstack/react-query";
+
 import Modal from "@/components/Modal/Modal";
-const NotePreview = () => {
+import { fetchNoteById } from "@/lib/api/clientApi";
+
+import css from "./NotePreview.module.css";
+
+type Props = {
+  id: string;
+};
+
+const NotePreviewClient = ({ id }: Props) => {
   const router = useRouter();
-  const { id } = useParams<{ id: string }>();
-  console.log(id);
-  const { data, isLoading, isError } = useQuery({
+
+  const {
+    data: noteItem,
+    isLoading,
+    error,
+  } = useQuery({
     queryKey: ["note", id],
     queryFn: () => fetchNoteById(id),
     refetchOnMount: false,
   });
 
-  const handleClick = () => {
+  const handleClose = () => {
     router.back();
   };
 
-  const formattedDate = data
-    ? data.updatedAt
-      ? `Updated at: ${data.updatedAt}`
-      : `Created at: ${data.createdAt}`
-    : "";
+  if (isLoading) {
+    return <p>Loading, please wait...</p>;
+  }
 
-  if (isLoading) return <Loader />;
-  if (isError) return <ErrorMessage />;
-  if (!data) return null;
+  if (error || !noteItem) {
+    return <p>Something went wrong.</p>;
+  }
+
   return (
-    <Modal onClose={handleClick}>
+    <Modal onClose={handleClose}>
       <div className={css.container}>
         <div className={css.item}>
           <div className={css.header}>
-            <button onClick={handleClick} className={css.backBtn}>
-              Go Back
-            </button>
-            <h2>{data.title}</h2>
+            <h2>{noteItem.title}</h2>
           </div>
-          <p className={css.content}>{data.content}</p>
-          <p className={css.date}>{formattedDate}</p>
+
+          <p className={css.tag}>{noteItem.tag}</p>
+
+          <p className={css.content}>{noteItem.content}</p>
+
+          <p className={css.date}>{noteItem.createdAt}</p>
         </div>
+
+        <button type="button" onClick={handleClose} className={css.backBtn}>
+          Back
+        </button>
       </div>
     </Modal>
   );
 };
 
-export default NotePreview;
+export default NotePreviewClient;

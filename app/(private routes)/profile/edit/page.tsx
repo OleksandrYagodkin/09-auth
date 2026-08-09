@@ -1,42 +1,51 @@
 "use client";
-import Image from "next/image";
-import css from "./EditProfile.module.css";
-import { useEffect, useState } from "react";
-import { getMe, patchMe } from "@/lib/api//clientApi";
-import { useRouter } from "next/navigation";
-import { useAuth } from "@/lib/store/authStore";
 
-const EditPage = () => {
-  const [username, setUsername] = useState("");
+import { useState } from "react";
+import Image from "next/image";
+import { useRouter } from "next/navigation";
+
+import { updateMe } from "@/lib/api/clientApi";
+import { useAuthStore } from "@/lib/store/authStore";
+
+import css from "./EditProfile.module.css";
+
+export default function EditProfile() {
   const router = useRouter();
-  const { setUser, user } = useAuth();
-  useEffect(() => {
-    const fetchUser = async () => {
-      const data = await getMe();
-      setUser(data);
-      setUsername(data.username);
-    };
-    fetchUser();
-  }, [setUser]);
+
+  const user = useAuthStore((state) => state.user);
+  const setUser = useAuthStore((state) => state.setUser);
+
+  const [username, setUsername] = useState(user?.username ?? "");
+  const [isLoading, setIsLoading] = useState(false);
+
+  if (!user) {
+    return <p>Loading...</p>;
+  }
 
   const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (!user) return;
+
     try {
-      await patchMe({ username });
-      const updatedUser = await getMe();
+      setIsLoading(true);
+
+      const updatedUser = await updateMe({
+        username,
+      });
+
       setUser(updatedUser);
+
       router.push("/profile");
     } catch (error) {
-      console.log(error);
+      console.error("Failed to update profile:", error);
+    } finally {
+      setIsLoading(false);
     }
   };
 
-  const handleClick = () => {
+  const handleCancel = () => {
     router.push("/profile");
   };
 
-  if (!user) return <p>Loading...</p>;
   return (
     <main className={css.mainContent}>
       <div className={css.profileCard}>
@@ -52,26 +61,33 @@ const EditPage = () => {
 
         <form className={css.profileInfo} onSubmit={handleSubmit}>
           <div className={css.usernameWrapper}>
-            <label htmlFor="username">Username: </label>
+            <label htmlFor="username">Username:</label>
+
             <input
               id="username"
               type="text"
-              value={username}
               className={css.input}
-              onChange={(e) => setUsername(e.target.value)}
+              value={username}
+              onChange={(event) => setUsername(event.target.value)}
+              required
             />
           </div>
 
           <p>Email: {user.email}</p>
 
           <div className={css.actions}>
-            <button type="submit" className={css.saveButton}>
-              Save
+            <button
+              type="submit"
+              className={css.saveButton}
+              disabled={isLoading}
+            >
+              {isLoading ? "Saving..." : "Save"}
             </button>
+
             <button
               type="button"
               className={css.cancelButton}
-              onClick={handleClick}
+              onClick={handleCancel}
             >
               Cancel
             </button>
@@ -80,6 +96,4 @@ const EditPage = () => {
       </div>
     </main>
   );
-};
-
-export default EditPage;
+}

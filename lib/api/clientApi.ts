@@ -1,104 +1,92 @@
 import type { Note } from "@/types/note";
-import type User from "@/types/user";
-import { nextServer } from "./api";
-export type RegisterRequest = {
-  email: string;
-  password: string;
-  username: string;
-};
-interface PatchMeResponse {
-  username: string;
-}
-
-export type LoginRequest = {
-  email: string;
-  password: string;
-};
-
-interface CreateNoteResponse {
-  note: Note;
-}
-
-interface CreateNote {
-  title: string;
-  content: string;
-  tag: "Todo" | "Work" | "Personal" | "Meeting" | "Shopping";
-}
+import type { User } from "@/types/user";
+import { api } from "./api";
 
 interface FetchNotesResponse {
   notes: Note[];
   totalPages: number;
 }
 
-interface DeleteNoteResponse {
-  note: Note;
+interface CreateNoteRequest {
+  title: string;
+  content: string;
+  tag: string;
 }
 
-export interface SessionResponse {
-  success: boolean;
+interface AuthRequest {
+  email: string;
+  password: string;
+}
+
+interface UpdateUserRequest {
+  username: string;
 }
 
 export const fetchNotes = async (
-  query: string,
-  currentPage: number,
+  searchQuery: string,
+  page: number,
   tag?: string,
 ): Promise<FetchNotesResponse> => {
-  const response = await nextServer.get<FetchNotesResponse>("/notes", {
+  const response = await api.get<FetchNotesResponse>("/notes", {
     params: {
-      search: query,
-      page: currentPage,
-      perPage: 10,
-      tag: tag,
+      search: searchQuery,
+      page,
+      perPage: 12,
+      tag,
     },
   });
+
   return response.data;
 };
 
-export const fetchNoteById = async (noteId: string) => {
-  const response = await nextServer.get(`/notes/${noteId}`);
+export const fetchNoteById = async (id: string): Promise<Note> => {
+  const response = await api.get<Note>(`/notes/${id}`);
+
   return response.data;
 };
 
-export const createNote = async (
-  note: CreateNote,
-): Promise<CreateNoteResponse> => {
-  const response = await nextServer.post<CreateNoteResponse>("/notes", note);
+export const createNote = async (note: CreateNoteRequest): Promise<Note> => {
+  const response = await api.post<Note>("/notes", note);
+
   return response.data;
 };
 
-export const deleteNote = async (noteId: string) => {
-  const response = await nextServer.delete<DeleteNoteResponse>(
-    `/notes/${noteId}`,
-  );
+export const deleteNote = async (id: string): Promise<Note> => {
+  const response = await api.delete<Note>(`/notes/${id}`);
+
   return response.data;
 };
 
-export const register = async (body: RegisterRequest) => {
-  const response = await nextServer.post<User>("/auth/register", body);
+export const register = async (data: AuthRequest): Promise<User> => {
+  const response = await api.post<User>("/auth/register", data);
+
   return response.data;
 };
 
-export const login = async (body: LoginRequest) => {
-  const response = await nextServer.post<User>("/auth/login", body);
+export const login = async (data: AuthRequest): Promise<User> => {
+  const response = await api.post<User>("/auth/login", data);
+
   return response.data;
 };
 
-export const checkSession = async () => {
-  const { data } = await nextServer.get<SessionResponse>("/auth/session");
-  return data.success;
-};
-export const getMe = async () => {
-  const { data } = await nextServer.get<User>("/users/me");
-  return data;
+export const logout = async (): Promise<void> => {
+  await api.post("/auth/logout");
 };
 
-export const logOut = async () => {
-  await nextServer.post("/auth/logout");
+export const checkSession = async (): Promise<User | null> => {
+  const response = await api.get<User | null>("/auth/session");
+
+  return response.data;
 };
 
-export const patchMe = async ({ username }: PatchMeResponse) => {
-  const { data } = await nextServer.patch<User>("/users/me", {
-    username,
-  });
-  return data;
+export const getMe = async (): Promise<User> => {
+  const response = await api.get<User>("/users/me");
+
+  return response.data;
+};
+
+export const updateMe = async (data: UpdateUserRequest): Promise<User> => {
+  const response = await api.patch<User>("/users/me", data);
+
+  return response.data;
 };

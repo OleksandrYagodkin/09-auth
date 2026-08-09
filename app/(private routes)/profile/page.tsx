@@ -1,40 +1,43 @@
+import type { Metadata } from "next";
 import Image from "next/image";
+import Link from "next/link";
+
+import { getMe } from "@/lib/api/serverApi";
 
 import css from "./Profile.module.css";
-import { getServerMe } from "@/lib/api/serverApi";
-import Link from "next/link";
-import { Metadata } from "next";
 
 export const metadata: Metadata = {
-  title: "Edit your Profile",
-  description: "Here you can edit your profile.",
+  title: "Profile | NoteHub",
+  description: "View your NoteHub profile.",
   openGraph: {
-    title: "Edit your Profile",
-    description: "Here you can edit your profile.",
-    url: "https://08-zustand-i4kg.vercel.app/profile/edit",
+    title: "Profile | NoteHub",
+    description: "View your NoteHub profile.",
+    url: "https://notehub.com/profile",
     images: [
       {
         url: "https://ac.goit.global/fullstack/react/notehub-og-meta.jpg",
         width: 1200,
         height: 630,
-        alt: "Notehub",
+        alt: "NoteHub profile",
       },
     ],
   },
 };
 
-const Profile = async () => {
-  const user = await getServerMe();
+export default async function Profile() {
+  const user = await getMe();
 
   return (
     <main className={css.mainContent}>
       <div className={css.profileCard}>
         <div className={css.header}>
           <h1 className={css.formTitle}>Profile Page</h1>
-          <Link className={css.editProfileButton} href="/profile/edit">
+
+          <Link href="/profile/edit" className={css.editProfileButton}>
             Edit Profile
           </Link>
         </div>
+
         <div className={css.avatarWrapper}>
           <Image
             src={user.avatar}
@@ -44,6 +47,7 @@ const Profile = async () => {
             className={css.avatar}
           />
         </div>
+
         <div className={css.profileInfo}>
           <p>Username: {user.username}</p>
           <p>Email: {user.email}</p>
@@ -51,6 +55,4 @@ const Profile = async () => {
       </div>
     </main>
   );
-};
-
-export default Profile;
+}

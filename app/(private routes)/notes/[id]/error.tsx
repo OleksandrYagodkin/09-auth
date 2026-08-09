@@ -1,16 +1,11 @@
 "use client";
 
-interface ErrorProps {
+type Props = {
   error: Error;
-}
-
-const ErrorNote = ({ error }: ErrorProps) => {
-  return (
-    <div>
-      <p>Could not fetch note details. </p>
-      <p>{error.message}</p>
-    </div>
-  );
 };
 
-export default ErrorNote;
+const Error = ({ error }: Props) => {
+  return <p>Could not fetch note details. {error.message}</p>;
+};
+
+export default Error;

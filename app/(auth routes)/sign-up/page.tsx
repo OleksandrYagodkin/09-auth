@@ -1,82 +1,90 @@
 "use client";
-import Link from "next/link";
+
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { ApiError } from "@/app/api/api";
+
+import { register } from "@/lib/api/clientApi";
+import { useAuthStore } from "@/lib/store/authStore";
+
 import css from "./SignUp.module.css";
-import { useAuth } from "@/lib/store/authStore";
-import { register, RegisterRequest } from "@/lib/api/clientApi";
-const SignUp = () => {
+
+export default function SignUp() {
   const router = useRouter();
+
+  const setUser = useAuthStore((state) => state.setUser);
+
   const [error, setError] = useState("");
-  const { setUser } = useAuth();
+  const [isLoading, setIsLoading] = useState(false);
 
-  const handleSubmit = async (formData: FormData) => {
+  const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+
+    setError("");
+    setIsLoading(true);
+
+    const formData = new FormData(event.currentTarget);
+
+    const email = String(formData.get("email") ?? "");
+    const password = String(formData.get("password") ?? "");
+
     try {
-      const formValues = Object.fromEntries(
-        formData,
-      ) as unknown as RegisterRequest;
-      const response = await register(formValues);
+      const user = await register({
+        email,
+        password,
+      });
 
-      if (response) {
-        setUser(response);
-        router.replace("/profile");
-      } else {
-        setError("Invalid email or password");
-      }
+      setUser(user);
+
+      router.push("/profile");
     } catch (error) {
-      setError(
-        (error as ApiError).response?.data?.error ??
-          (error as ApiError).message ??
-          "Whoops...some error",
-      );
+      console.error("Registration failed:", error);
+      setError("Registration failed. Please try again.");
+    } finally {
+      setIsLoading(false);
     }
   };
+
   return (
-    <>
-      <main className={css.mainContent}>
-        <form className={css.form} action={handleSubmit}>
-          <h1 className={css.formTitle}>Sign up</h1>
-          <p>Sign up now and start exploring our app!</p>
-          <div className={css.formGroup}>
-            <label htmlFor="email">Email</label>
-            <input
-              id="email"
-              type="email"
-              name="email"
-              placeholder="anastasia@gamil.com"
-              className={css.input}
-              required
-            />
-          </div>
+    <main className={css.mainContent}>
+      <h1 className={css.formTitle}>Sign up</h1>
 
-          <div className={css.formGroup}>
-            <label htmlFor="password">Password</label>
-            <input
-              id="password"
-              type="password"
-              name="password"
-              placeholder="********"
-              className={css.input}
-              required
-            />
-          </div>
+      <form className={css.form} onSubmit={handleSubmit}>
+        <div className={css.formGroup}>
+          <label htmlFor="email">Email</label>
 
-          <div className={css.actions}>
-            <button type="submit" className={css.submitButton}>
-              Register
-            </button>
-          </div>
+          <input
+            id="email"
+            type="email"
+            name="email"
+            className={css.input}
+            required
+          />
+        </div>
 
-          {error && <p className={css.error}>{error}</p>}
+        <div className={css.formGroup}>
+          <label htmlFor="password">Password</label>
 
-          <p className={css.signInText}>
-            Have you alredy account?<Link href="/sign-in">Sign In</Link>
-          </p>
-        </form>
-      </main>
-    </>
+          <input
+            id="password"
+            type="password"
+            name="password"
+            className={css.input}
+            required
+          />
+        </div>
+
+        <div className={css.actions}>
+          <button
+            type="submit"
+            className={css.submitButton}
+            disabled={isLoading}
+          >
+            {isLoading ? "Registering..." : "Register"}
+          </button>
+        </div>
+
+        {error && <p className={css.error}>{error}</p>}
+      </form>
+    </main>
   );
-};
-
-export default SignUp;
+}

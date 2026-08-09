@@ -1,34 +1,40 @@
 "use client";
-import { useAuth } from "@/lib/store/authStore";
-import { checkSession, getMe } from "@/lib/api/clientApi";
+
 import { useEffect } from "react";
 
-interface AuthProviderProps {
-  children: React.ReactNode;
-}
+import { checkSession, getMe } from "@/lib/api/clientApi";
+import { useAuthStore } from "@/lib/store/authStore";
 
-const AuthProvider = ({ children }: AuthProviderProps) => {
-  const setUser = useAuth((state) => state.setUser);
-  const clearUser = useAuth((state) => state.clearAuth);
+type Props = {
+  children: React.ReactNode;
+};
+
+export default function AuthProvider({ children }: Props) {
+  const setUser = useAuthStore((state) => state.setUser);
+  const clearIsAuthenticated = useAuthStore(
+    (state) => state.clearIsAuthenticated,
+  );
 
   useEffect(() => {
-    const fetchAuth = async () => {
-      const isAuth = await checkSession();
+    const verifySession = async () => {
+      try {
+        const session = await checkSession();
 
-      if (isAuth) {
-        const user = await getMe();
-        if (user) {
-          setUser(user);
+        if (!session) {
+          clearIsAuthenticated();
+          return;
         }
-      } else {
-        clearUser();
+
+        const user = await getMe();
+
+        setUser(user);
+      } catch {
+        clearIsAuthenticated();
       }
     };
 
-    fetchAuth();
-  }, [setUser, clearUser]);
+    verifySession();
+  }, [setUser, clearIsAuthenticated]);
 
-  return children;
-};
-
-export default AuthProvider;
+  return <>{children}</>;
+}

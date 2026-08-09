@@ -1,47 +1,48 @@
 "use client";
-import { useQuery } from "@tanstack/react-query";
-import { useParams } from "next/navigation";
-import Loader from "@/components/Loader/Loader";
-import ErrorMessage from "@/components/ErrorMessage/ErrorMessage";
-import css from "./NoteDetails.module.css";
-import { useRouter } from "next/navigation";
-import { fetchNoteById } from "@/lib/api/clientApi";
 
-const NoteDetails = () => {
-  const { id } = useParams<{ id: string }>();
-  const { data, isLoading, isError } = useQuery({
+import { fetchNoteById } from "@/lib/api/clientApi";
+import { useQuery } from "@tanstack/react-query";
+
+import css from "./NoteDetails.module.css";
+
+type Props = {
+  id: string;
+};
+
+const NoteDetailsClient = ({ id }: Props) => {
+  const {
+    data: noteItem,
+    error,
+    isLoading,
+  } = useQuery({
     queryKey: ["note", id],
     queryFn: () => fetchNoteById(id),
     refetchOnMount: false,
   });
 
-  const router = useRouter();
+  if (isLoading) {
+    return <p>Loading, please wait...</p>;
+  }
 
-  const handleClick = () => {
-    router.back();
-  };
+  if (error || !noteItem) {
+    return <p>Something went wrong.</p>;
+  }
 
-  const formattedDate = data
-    ? data.updatedAt
-      ? `Updated at: ${data.updatedAt}`
-      : `Created at: ${data.createdAt}`
-    : "";
-
-  if (isLoading) return <Loader />;
-  if (isError) return <ErrorMessage />;
-  if (!data) return null;
   return (
     <div className={css.container}>
       <div className={css.item}>
         <div className={css.header}>
-          <button onClick={handleClick}>Go Back</button>
-          <h2>{data.title}</h2>
+          <h2>{noteItem.title}</h2>
         </div>
-        <p className={css.content}>{data.content}</p>
-        <p className={css.date}>{formattedDate}</p>
+
+        <p className={css.tag}>{noteItem.tag}</p>
+
+        <p className={css.content}>{noteItem.content}</p>
+
+        <p className={css.date}>{noteItem.createdAt}</p>
       </div>
     </div>
   );
 };
 
-export default NoteDetails;
+export default NoteDetailsClient;

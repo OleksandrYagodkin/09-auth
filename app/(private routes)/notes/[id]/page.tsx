@@ -1,52 +1,62 @@
 import type { Metadata } from "next";
-import React from "react";
 import {
   dehydrate,
   HydrationBoundary,
   QueryClient,
 } from "@tanstack/react-query";
-import { fetchNoteById } from "@/lib/api/api";
-import NoteDetails from "./NoteDetails.client";
 
-interface NotesDetailsProps {
-  params: Promise<{ id: string }>;
+import { fetchNoteById } from "@/lib/api/serverApi";
+import NoteDetailsClient from "./NoteDetails.client";
+
+interface Props {
+  params: Promise<{
+    id: string;
+  }>;
 }
 
-export async function generateMetadata({
-  params,
-}: NotesDetailsProps): Promise<Metadata> {
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { id } = await params;
   const note = await fetchNoteById(id);
+
+  const title = `${note.title} | NoteHub`;
+
+  const description =
+    note.content.length > 120
+      ? `${note.content.slice(0, 117)}...`
+      : note.content;
+
   return {
-    title: `${note.title}`,
-    description: `${note.description}`,
+    title,
+    description,
     openGraph: {
-      title: `${note.title}`,
-      description: `${note.description}`,
-      url: `https://08-zustand-i4kg.vercel.app/notes/${id}`,
+      title,
+      description,
+      url: `https://notehub.com/notes/${id}`,
       images: [
         {
           url: "https://ac.goit.global/fullstack/react/notehub-og-meta.jpg",
           width: 1200,
           height: 630,
+          alt: `${note.title} - NoteHub`,
         },
       ],
     },
   };
 }
 
-const NotesDetails = async ({ params }: NotesDetailsProps) => {
+export default async function NoteDetailsPage({ params }: Props) {
   const { id } = await params;
+
   const queryClient = new QueryClient();
+
   await queryClient.prefetchQuery({
     queryKey: ["note", id],
     queryFn: () => fetchNoteById(id),
   });
+
   return (
     <HydrationBoundary state={dehydrate(queryClient)}>
-      <NoteDetails />
+      <NoteDetailsClient id={id} />
     </HydrationBoundary>
   );
-};
-
-export default NotesDetails;
+}

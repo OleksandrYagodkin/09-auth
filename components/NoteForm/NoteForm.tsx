@@ -1,102 +1,114 @@
 "use client";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
-import css from "./NoteForm.module.css";
-import { createNote } from "@/lib/api/api";
-import toast from "react-hot-toast";
-import { useRouter } from "next/navigation";
-import { useDraftNote } from "@/lib/store/noteStore";
-import { ChangeEvent } from "react";
 
-type CreateNote = {
+import { useId } from "react";
+import { useRouter } from "next/navigation";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+
+import css from "./NoteForm.module.css";
+
+import { createNote } from "@/lib/api/clientApi";
+import { useNoteStore } from "@/lib/store/noteStore";
+
+export interface NoteFormValues {
   title: string;
   content: string;
-  tag: "Todo" | "Work" | "Personal" | "Meeting" | "Shopping";
-};
+  tag: string;
+}
 
-const NoteForm = () => {
+export default function NoteForm() {
+  const fieldId = useId();
   const router = useRouter();
   const queryClient = useQueryClient();
-  const { setDraft, clearDraft, draft } = useDraftNote();
-  const mutation = useMutation({
-    mutationFn: (newTask: CreateNote) => createNote(newTask),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["notes"] });
-      toast.success("You have successfully created a new note!");
-      clearDraft();
-      router.push("/notes/filter/All");
-      //для того щоб нотатки обновились
-    },
-    onError: () => {
-      toast.error("Something went wrong...try again.");
-    },
+
+  const draft = useNoteStore((state) => state.draft);
+  const setDraft = useNoteStore((state) => state.setDraft);
+  const clearDraft = useNoteStore((state) => state.clearDraft);
+
+  const { mutateAsync, isPending } = useMutation({
+    mutationFn: createNote,
   });
 
-  const handleSubmit = (formData: FormData) => {
-    const data = Object.fromEntries(formData) as unknown as CreateNote;
-    if (data) {
-      mutation.mutate({
-        title: data.title,
-        content: data.content,
-        tag: data.tag,
-      });
-    }
-  };
-
-  const handleCancel = () => {
-    router.push("/notes/filter/All");
-  };
-
-  const createDraft = (
-    e: ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>,
+  const handleChange = (
+    event: React.ChangeEvent<
+      HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement
+    >,
   ) => {
-    const value = e.target.value;
-    const name = e.target.name;
+    const { name, value } = event.target;
+
     setDraft({
       ...draft,
       [name]: value,
     });
   };
 
+  const formAction = async (formData: FormData) => {
+    const values: NoteFormValues = {
+      title: String(formData.get("title") ?? ""),
+      content: String(formData.get("content") ?? ""),
+      tag: String(formData.get("tag") ?? "Todo"),
+    };
+
+    try {
+      await mutateAsync(values);
+
+      clearDraft();
+
+      await queryClient.invalidateQueries({
+        queryKey: ["notes"],
+      });
+
+      router.push("/notes/filter/all");
+    } catch (error) {
+      console.error("Failed to create note:", error);
+    }
+  };
+
+  const handleCancel = () => {
+    router.back();
+  };
+
   return (
-    <form
-      className={css.form}
-      onSubmit={(e) => {
-        e.preventDefault();
-        handleSubmit(new FormData(e.currentTarget));
-      }}
-    >
+    <form action={formAction} className={css.form}>
       <div className={css.formGroup}>
-        <label htmlFor="title">Title</label>
+        <label htmlFor={`${fieldId}-title`}>Title</label>
+
         <input
-          value={draft?.title ?? ""}
-          id="title"
-          type="text"
+          id={`${fieldId}-title`}
           name="title"
+          type="text"
           className={css.input}
-          onChange={createDraft}
+          defaultValue={draft.title}
+          onChange={handleChange}
+          minLength={3}
+          maxLength={50}
+          required
         />
       </div>
 
       <div className={css.formGroup}>
-        <label htmlFor="content">Content</label>
+        <label htmlFor={`${fieldId}-content`}>Content</label>
+
         <textarea
-          value={draft?.content ?? ""}
-          onChange={createDraft}
-          id="content"
+          id={`${fieldId}-content`}
           name="content"
-          className={css.textarea}
           rows={8}
+          className={css.textarea}
+          defaultValue={draft.content}
+          onChange={handleChange}
+          maxLength={500}
         />
       </div>
 
       <div className={css.formGroup}>
-        <label htmlFor="tag">Tag</label>
+        <label htmlFor={`${fieldId}-tag`}>Tag</label>
+
         <select
-          value={draft?.tag ?? ""}
-          id="tag"
+          id={`${fieldId}-tag`}
           name="tag"
           className={css.select}
-          onChange={createDraft}
+          defaultValue={draft.tag}
+          onChange={handleChange}
+          required
         >
           <option value="Todo">Todo</option>
           <option value="Work">Work</option>
@@ -109,17 +121,16 @@ const NoteForm = () => {
       <div className={css.actions}>
         <button
           type="button"
-          className={css.cancelButton}
           onClick={handleCancel}
+          className={css.cancelButton}
         >
           Cancel
         </button>
-        <button type="submit" className={css.submitButton} disabled={false}>
-          Create note
+
+        <button type="submit" className={css.submitButton} disabled={isPending}>
+          {isPending ? "Creating..." : "Create note"}
         </button>
       </div>
     </form>
   );
-};
-
-export default NoteForm;
+}

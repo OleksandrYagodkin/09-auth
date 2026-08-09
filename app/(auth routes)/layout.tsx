@@ -1,9 +1,10 @@
 "use client";
+
+import { useEffect } from "react";
 import { useRouter } from "next/navigation";
-import React, { ReactNode, useEffect } from "react";
 
 type Props = {
-  children: ReactNode;
+  children: React.ReactNode;
 };
 
 export default function AuthLayout({ children }: Props) {
@@ -13,5 +14,5 @@ export default function AuthLayout({ children }: Props) {
     router.refresh();
   }, [router]);
 
-  return <div>{children}</div>;
+  return <>{children}</>;
 }

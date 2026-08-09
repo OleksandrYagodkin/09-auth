@@ -1,17 +1,18 @@
-import React from "react";
+import css from "./SidebarNotes.module.css";
 import Link from "next/link";
-import { tagList } from "@/types/note";
-import css from "./SideBar.module.css";
-const SideBar = () => {
+
+const tags = ["Todo", "Work", "Personal", "Meeting", "Shopping"];
+
+const SidebarNotes = () => {
   return (
     <ul className={css.menuList}>
       <li className={css.menuItem}>
-        <Link className={css.menuLink} href="/notes/filter/all">
-          All Notes
+        <Link href={`/notes/filter/all`} className={css.menuLink}>
+          All notes
         </Link>
       </li>
-      {tagList.map((tag) => (
-        <li key={tag} className={css.menuItem}>
+      {tags.map((tag) => (
+        <li className={css.menuItem} key={tag}>
           <Link href={`/notes/filter/${tag}`} className={css.menuLink}>
             {tag}
           </Link>
@@ -21,4 +22,4 @@ const SideBar = () => {
   );
 };
 
-export default SideBar;
+export default SidebarNotes;

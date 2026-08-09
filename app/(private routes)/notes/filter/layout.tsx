@@ -1,35 +1,17 @@
-import React from "react";
-import { Metadata } from "next";
-interface LayoutProps {
-  sidebar: React.ReactNode;
-  children: React.ReactNode;
-}
+import css from "./LayoutNotes.module.css";
 
-export const metadata: Metadata = {
-  title: "NoteHub",
-  description: "Create your own notes and you will never forget anything.",
-  openGraph: {
-    title: "Notehub",
-    description: "Create your own notes and you will never forget anything.",
-    url: "https://08-zustand-i4kg.vercel.app/notes/filter/all",
-    images: [
-      {
-        url: "https://ac.goit.global/fullstack/react/notehub-og-meta.jpg",
-        width: 1200,
-        height: 630,
-        alt: "Notehub",
-      },
-    ],
-  },
+type Props = {
+  children: React.ReactNode;
+  sidebar: React.ReactNode;
 };
 
-const Layout = ({ children, sidebar }: LayoutProps) => {
+const NotesLayout = ({ children, sidebar }: Props) => {
   return (
-    <div>
-      {sidebar}
-      {children}
-    </div>
+    <section className={css.container}>
+      <aside className={css.sidebar}>{sidebar}</aside>
+      <div className={css.notesWrapper}>{children}</div>
+    </section>
   );
 };
 
-export default Layout;
+export default NotesLayout;

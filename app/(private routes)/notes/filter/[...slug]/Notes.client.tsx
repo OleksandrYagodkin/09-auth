@@ -1,60 +1,75 @@
 "use client";
-import css from "./page.module.css";
-import { keepPreviousData, useQuery } from "@tanstack/react-query";
-import { fetchNotes } from "@/lib/api/api";
-import Loader from "@/components/Loader/Loader";
-import ErrorMessage from "@/components/ErrorMessage/ErrorMessage";
-import NoteList from "@/components/NoteList/NoteList";
 
-import { Toaster } from "react-hot-toast";
-import Pagination from "@/components/Pagination/Pagination";
-import { useState } from "react";
-import SearchBox from "@/components/SearchBox/SearchBox";
-import { useDebounce } from "use-debounce";
+import { useEffect, useState } from "react";
 import Link from "next/link";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import { useDebouncedCallback } from "use-debounce";
+import toast, { Toaster } from "react-hot-toast";
 
-interface NotesProps {
-  tag?: string;
-}
+import Pagination from "@/components/Pagination/Pagination";
+import SearchBox from "@/components/SearchBox/SearchBox";
+import NoteList from "@/components/NoteList/NoteList";
+import Loader from "@/components/Loader/Loader";
 
-const Notes = ({ tag }: NotesProps) => {
-  const [query, setQuery] = useState("");
-  const [debounceTerm] = useDebounce(query, 500);
+import { fetchNotes } from "@/lib/api/clientApi";
+
+import css from "./NotesPage.module.css";
+
+type Props = {
+  tag: string;
+};
+
+export default function Notes({ tag }: Props) {
   const [currentPage, setCurrentPage] = useState(1);
+  const [searchQuery, setSearchQuery] = useState("");
 
-  const { error, data, isLoading, isSuccess } = useQuery({
-    queryKey: ["notes", debounceTerm, currentPage, tag],
-    queryFn: () => fetchNotes(debounceTerm, currentPage, tag),
+  const apiTag = tag === "all" ? undefined : tag;
+
+  const debouncedSetSearchQuery = useDebouncedCallback((value: string) => {
+    setSearchQuery(value);
+    setCurrentPage(1);
+  }, 500);
+
+  const { data, isError, isLoading } = useQuery({
+    queryKey: ["notes", tag, searchQuery, currentPage],
+    queryFn: () => fetchNotes(searchQuery, currentPage, apiTag),
     placeholderData: keepPreviousData,
   });
 
-  const onChange = (value: string) => {
-    setQuery(value);
-    setCurrentPage(1);
-  };
+  const notes = data?.notes ?? [];
+  const totalPages = data?.totalPages ?? 0;
+
+  useEffect(() => {
+    if (searchQuery && data && data.notes.length === 0) {
+      toast.error("No notes found for your request.");
+    }
+  }, [data, searchQuery]);
 
   return (
-    <div className={css.app}>
-      <Toaster position="top-right" />
+    <>
+      <Toaster />
 
-      <header className={css.toolbar}>
-        <SearchBox onChange={onChange} value={query} />
-        {isSuccess && data.totalPages > 1 && (
-          <Pagination
-            currentPage={currentPage}
-            setCurrentPage={setCurrentPage}
-            total_pages={data.totalPages}
-          />
-        )}
+      <div className={css.toolbar}>
+        <SearchBox text={searchQuery} onSearch={debouncedSetSearchQuery} />
+
         <Link href="/notes/action/create" className={css.button}>
           Create note +
         </Link>
-      </header>
-      {isLoading && <Loader />}
-      {error && <ErrorMessage />}
-      {data && data?.notes.length > 0 && <NoteList notes={data.notes} />}
-    </div>
-  );
-};
+      </div>
 
-export default Notes;
+      {totalPages > 1 && (
+        <Pagination
+          totalPages={totalPages}
+          currentPage={currentPage}
+          onPageChange={setCurrentPage}
+        />
+      )}
+
+      {isLoading && <Loader />}
+
+      {isError && <p>Something went wrong.</p>}
+
+      {data && notes.length > 0 && <NoteList notes={notes} />}
+    </>
+  );
+}
